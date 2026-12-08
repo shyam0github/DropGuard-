@@ -1,0 +1,12 @@
+# Robustness sweep: retrain/evaluate across network conditions.
+base_config: configs/sim_default.yaml
+train_config: configs/train.yaml
+
+vary:
+  topology.num_nodes: [25, 50, 75]
+  mobility.max_speed_mps: [5.0, 10.0, 20.0]
+  attack.blackhole_fraction: [0.05, 0.10, 0.20]
+  benign_impairment.link_error_prob: [0.0, 0.05, 0.10]
+
+mode: one_at_a_time            # one_at_a_time | full_grid
+output: artifacts/reports/sweep_results.csv

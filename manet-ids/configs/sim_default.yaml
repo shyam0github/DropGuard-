@@ -1,0 +1,54 @@
+# Baseline scenario: moderate density, moderate mobility, mixed attacker types.
+name: default
+
+seed: 42
+runs: 12                 # independent simulation runs (different seeds)
+
+topology:
+  num_nodes: 50
+  area_width_m: 1000
+  area_height_m: 1000
+  tx_range_m: 250
+
+mobility:
+  model: random_waypoint
+  min_speed_mps: 1.0
+  max_speed_mps: 10.0
+  pause_time_s: 2.0
+
+routing:
+  honest_cache_reply_prob: 0.3  # honest nodes reply from route cache too
+
+traffic:
+  num_flows: 20
+  packet_rate_pps: 4.0
+  packet_size_bytes: 512
+
+attack:
+  blackhole_fraction: 0.10      # drop everything they route
+  grayhole_fraction: 0.06       # drop selectively
+  grayhole_drop_prob: 0.45
+  fake_rrep_prob: 0.45           # blackhole answers this share of RREQs
+  grayhole_fake_rrep_prob: 0.25  # selective attackers stay quieter
+  route_capture_prob: 0.80      # chance a reachable attacker wins the route via fake RREP
+
+benign_impairment:
+  congested_fraction: 0.10      # honest nodes that drop from queue overflow (hard negatives)
+  queue_capacity_pkts: 4
+  link_error_prob: 0.02         # channel loss, affects every node
+
+observation:
+  # A detector cannot see a node's true forwarding ratio. It only has
+  # promiscuous-mode reports from neighbours, which are partial and noisy.
+  coverage: 0.75                # fraction of events any neighbour overhears
+  false_positive_prob: 0.07     # a drop wrongly credited as a forward
+  false_negative_prob: 0.08     # overheard forward missed by the monitor
+
+simulation:
+  duration_s: 300
+  step_s: 1.0
+  window_s: 10.0                # feature aggregation window
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed

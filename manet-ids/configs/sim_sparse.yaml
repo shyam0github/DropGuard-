@@ -1,0 +1,55 @@
+# Stress scenario: sparse + fast nodes. Routes break often, so honest nodes
+# look guilty. Used to test robustness under varying network conditions.
+name: sparse_highmobility
+
+seed: 7
+runs: 8
+
+topology:
+  num_nodes: 30
+  area_width_m: 1500
+  area_height_m: 1500
+  tx_range_m: 200
+
+mobility:
+  model: random_waypoint
+  min_speed_mps: 5.0
+  max_speed_mps: 20.0
+  pause_time_s: 0.0
+
+routing:
+  honest_cache_reply_prob: 0.25  # honest nodes reply from route cache too
+
+traffic:
+  num_flows: 15
+  packet_rate_pps: 4.0
+  packet_size_bytes: 512
+
+attack:
+  blackhole_fraction: 0.10
+  grayhole_fraction: 0.10
+  grayhole_drop_prob: 0.30
+  fake_rrep_prob: 0.5           # blackhole answers this share of RREQs
+  grayhole_fake_rrep_prob: 0.3  # selective attackers stay quieter
+  route_capture_prob: 0.70
+
+benign_impairment:
+  congested_fraction: 0.15
+  queue_capacity_pkts: 3
+  link_error_prob: 0.06
+
+observation:
+  # A detector cannot see a node's true forwarding ratio. It only has
+  # promiscuous-mode reports from neighbours, which are partial and noisy.
+  coverage: 0.75                # fraction of events any neighbour overhears
+  false_positive_prob: 0.1     # a drop wrongly credited as a forward
+  false_negative_prob: 0.08     # overheard forward missed by the monitor
+
+simulation:
+  duration_s: 300
+  step_s: 1.0
+  window_s: 10.0
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed

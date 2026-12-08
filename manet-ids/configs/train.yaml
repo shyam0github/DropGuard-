@@ -1,0 +1,27 @@
+# Model comparison config. Group-aware splitting is mandatory: a node must
+# never appear in both train and test, or scores are inflated by node identity.
+dataset: data/processed/default_features.csv
+
+split:
+  strategy: group_by_node      # group_by_node | group_by_run
+  test_size: 0.25
+  val_size: 0.15
+  seed: 42
+
+task: multiclass               # multiclass (normal/blackhole/grayhole) | binary
+
+models:
+  - name: threshold_baseline
+  - name: decision_tree
+  - name: random_forest
+  - name: xgboost
+  - name: mlp
+  - name: svm_rbf
+
+class_weight: balanced
+cv_folds: 5
+
+paths:
+  model_dir: artifacts/models
+  figure_dir: artifacts/figures
+  report_dir: artifacts/reports

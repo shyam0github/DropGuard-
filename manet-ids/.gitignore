@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Data and artifacts (regenerate with `make all`)
+data/raw/*
+data/processed/*
+artifacts/models/*
+artifacts/figures/*
+artifacts/reports/*
+!**/.gitkeep
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local scratch notes (never commit)
+notes/
+scratch/
+*.local.md
+
+# Local agent pointer (not part of the project)
+CLAUDE.md
