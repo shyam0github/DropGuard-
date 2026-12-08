@@ -76,7 +76,8 @@ def _cv_f1(name: str, cfg, X: pd.DataFrame, y: np.ndarray, groups: np.ndarray):
     return float(np.mean(scores)), float(np.std(scores))
 
 
-def train_all(cfg) -> pd.DataFrame:
+def split_dataset(cfg):
+    """Load the dataset and the group-aware split; evaluation reuses it to see the same test rows."""
     task = cfg.get("task", "multiclass")
     label_col = {"multiclass": LABEL_COL, "binary": BINARY_LABEL_COL}[task]
     df = pd.read_csv(cfg.get("dataset"))
@@ -93,6 +94,12 @@ def train_all(cfg) -> pd.DataFrame:
     )
     train_idx, test_idx = next(splitter.split(X, y, groups))
     assert not set(groups[train_idx]) & set(groups[test_idx]), "group straddles the split"
+    return df, X, y, groups, train_idx, test_idx, group_col
+
+
+def train_all(cfg) -> pd.DataFrame:
+    task = cfg.get("task", "multiclass")
+    df, X, y, groups, train_idx, test_idx, group_col = split_dataset(cfg)
     X_tr, X_te, y_tr, y_te = X.iloc[train_idx], X.iloc[test_idx], y[train_idx], y[test_idx]
     df_te = df.iloc[test_idx]
     log.info("train %d rows / test %d rows (%s, task=%s)", len(X_tr), len(X_te), group_col, task)

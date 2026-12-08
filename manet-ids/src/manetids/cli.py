@@ -40,19 +40,46 @@ def cmd_train(cfg: Config) -> None:
 def cmd_evaluate(cfg: Config) -> None:
     from pathlib import Path
 
+    import joblib
     import pandas as pd
 
-    from .evaluation.plots import plot_congestion_tradeoff, plot_model_comparison
+    from .evaluation import plots
+    from .features.schema import FEATURE_COLUMNS
+    from .models.train import split_dataset
 
-    report = Path(cfg.get("paths.report_dir", "artifacts/reports")) / "model_comparison.csv"
+    report_dir = Path(cfg.get("paths.report_dir", "artifacts/reports"))
+    report = report_dir / "model_comparison.csv"
     if not report.exists():
         log.error("no results at %s -- run train first", report)
         sys.exit(1)
     results = pd.read_csv(report)
     figure_dir = cfg.get("paths.figure_dir", "artifacts/figures")
-    plot_model_comparison(results, figure_dir)
-    plot_congestion_tradeoff(results, figure_dir)
-    log.info("figures written to %s", figure_dir)
+    written = [
+        plots.plot_model_comparison(results, figure_dir),
+        plots.plot_congestion_tradeoff(results, figure_dir),
+    ]
+
+    name = cfg.get("evaluate.model", "xgboost")
+    model_path = Path(cfg.get("paths.model_dir", "artifacts/models")) / f"{name}.joblib"
+    if model_path.exists():
+        model = joblib.load(model_path)
+        _, X, y, _, _, test_idx, _ = split_dataset(cfg)
+        pred = model.predict(X.iloc[test_idx])
+        written.append(
+            plots.plot_confusion(y[test_idx], pred, cfg.get("evaluate.class_names"), figure_dir)
+        )
+        written.append(plots.plot_feature_importance(model, FEATURE_COLUMNS, figure_dir))
+    else:
+        log.warning("no saved model at %s -- skipping confusion and importance", model_path)
+
+    sweep_path = Path(cfg.get("evaluate.sweep_results", report_dir / "sweep_results.csv"))
+    if sweep_path.exists():
+        written.append(plots.plot_condition_sweep(pd.read_csv(sweep_path), figure_dir))
+    else:
+        log.warning("no sweep results at %s -- skipping condition sweep (run sweep)", sweep_path)
+
+    for path in written:
+        log.info("wrote %s", path)
 
 
 def cmd_sweep(cfg: Config) -> None:

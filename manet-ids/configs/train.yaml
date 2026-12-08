@@ -25,3 +25,8 @@ paths:
   model_dir: artifacts/models
   figure_dir: artifacts/figures
   report_dir: artifacts/reports
+
+evaluate:
+  model: xgboost               # model whose confusion matrix and importances are plotted
+  class_names: [normal, blackhole, grayhole]
+  sweep_results: artifacts/reports/sweep_results.csv
