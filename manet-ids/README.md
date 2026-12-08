@@ -61,19 +61,40 @@ Everything in `data/` and `artifacts/` is generated. `make clean` removes it.
 
 ## Results
 
-Populated from `artifacts/reports/model_comparison.csv` once the training phase
-is complete. Metrics reported per class, since the grayhole class is both the
-minority and the hard case, together with the false-positive rate measured on
-congested honest nodes.
+From `artifacts/reports/model_comparison.csv`. Metrics are reported per class,
+since the grayhole class is both the minority and the hard case, together with
+the false-positive rate measured on congested honest nodes. Held-out test
+metrics, plus the cross-validated macro F1 (mean ± std) on the training folds.
 
-| Model | Macro F1 | Blackhole F1 | Grayhole F1 | FPR on congested nodes |
-|---|---|---|---|---|
-| threshold watchdog | | | | |
-| decision tree | | | | |
-| random forest | | | | |
-| gradient boosting | | | | |
-| SVM (RBF) | | | | |
-| MLP | | | | |
+| Model | Macro F1 | Blackhole F1 | Grayhole F1 | FPR on congested nodes | CV macro F1 |
+|---|---|---|---|---|---|
+| threshold watchdog | 0.686 | 0.893 | 0.310 | 0.648 | 0.654 ± 0.022 |
+| decision tree | 0.902 | 0.991 | 0.748 | 0.239 | 0.887 ± 0.013 |
+| random forest | 0.936 | 0.993 | 0.834 | 0.273 | 0.902 ± 0.020 |
+| gradient boosting (XGBoost) | 0.934 | 0.993 | 0.829 | **0.068** | **0.919 ± 0.008** |
+| SVM (RBF) | **0.937** | 0.990 | **0.840** | 0.250 | 0.896 ± 0.016 |
+| MLP | 0.916 | 0.992 | 0.781 | 0.080 | 0.894 ± 0.016 |
+
+### Findings
+
+- **XGBoost is the model to use.** SVM (0.937), random forest (0.936) and
+  XGBoost (0.934) are effectively tied on held-out macro F1; the gaps are
+  smaller than the cross-validation spread. XGBoost separates itself on the
+  other two axes: the highest and most stable CV macro F1 (0.919 ± 0.008) and
+  the lowest false-positive rate on congested nodes (0.068).
+- **Grayhole is where detection fails.** Blackhole F1 is 0.990–0.993 for every
+  learned model, but grayhole F1 tops out at 0.840 (SVM) and drops to 0.748 for
+  the decision tree. The threshold rule all but misses grayholes (F1 0.310)
+  while still catching blackholes reasonably well (0.893): a node that forwards
+  some of its traffic looks, to a drop-ratio threshold, like an honest node on
+  a lossy or congested link.
+- **Congestion is what the threshold rule gets wrong.** It flags 0.648 of
+  congested honest-node windows as attacks. Every learned model does better,
+  but they split into two groups: random forest (0.273), SVM (0.250) and the
+  decision tree (0.239) still flag roughly a quarter, while XGBoost (0.068) and
+  the MLP (0.080) bring it under a tenth. The cost for those two is lower macro
+  recall (0.915 and 0.894, against 0.963 for random forest and 0.961 for SVM),
+  so they trade some missed attacks for far fewer false alarms on busy nodes.
 
 ## Reproducibility
 
