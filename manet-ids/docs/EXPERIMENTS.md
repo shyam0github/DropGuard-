@@ -58,6 +58,86 @@ while forest, tree and SVM are at 0.24-0.27. Scores are well below the 0.98
 leak-suspicion line. Single test split of ~585 node groups, so differences of a
 point or two are not conclusive. Fit time: xgboost 2.2 s, SVM 2.9 s, forest 0.9 s.
 
+## 2026-12-08 -- condition sweep (phase 5)
+
+Config: `sweep.yaml`, one_at_a_time around `sim_default.yaml`, 3 runs per point
+(seed 42), same `train.yaml` split. Models: svm_rbf and random_forest, the top two
+by macro F1 in `model_comparison.csv`. ~2,000 filtered rows per point. Wall time 35 s.
+Output: `artifacts/reports/sweep_results.csv`, `artifacts/figures/condition_sweep.png`.
+
+Macro F1 (svm / forest), congested-node FPR in brackets:
+
+| Parameter | Low | Base | High |
+|---|---|---|---|
+| num_nodes 25 / 50 / 75 | 0.81 / 0.81 (0.44 / 0.81) | 0.79 / 0.78 (0.41 / 0.57) | 0.88 / 0.90 (0.38 / 0.38) |
+| max_speed 5 / 10 / 20 | 0.81 / 0.79 (0.23 / 0.35) | 0.79 / 0.78 (0.41 / 0.57) | 0.84 / 0.84 (0.34 / 0.45) |
+| blackhole_frac .05 / .10 / .20 | 0.90 / 0.91 (0.38 / 0.49) | 0.79 / 0.78 (0.41 / 0.57) | 0.82 / 0.83 (0.50 / 0.64) |
+| link_error 0 / .05 / .10 | 0.81 / 0.79 (0.40 / 0.53) | -- | 0.87 / 0.89 (0.25 / 0.48) |
+
+(link_error has no base point: default is 0.02. The middle value 0.05 scored
+0.91 / 0.90, FPR 0.26 / 0.39.)
+
+Blackhole recall is 0.96-1.00 at every point for both models.
+
+Noise check: the base point alone, re-simulated with seeds 42 / 7 / 123 / 2024 / 99
+(3 runs each), gives macro F1 svm 0.79-0.93 (mean 0.87, std 0.05), forest 0.78-0.95
+(mean 0.89, std 0.07), and congested FPR 0.00-0.57. Seed 42 is the worst of the five.
+
+Reading: no swept condition moves macro F1 by more than the seed-to-seed spread at
+a single point, so at 3 runs per point there is no trend I can defend. The apparent
+pattern, where every non-base value beats base, comes from all three base cells
+sharing the same unlucky seed-42 draw, not from the conditions. What does hold:
+blackhole detection is insensitive to density, mobility, attacker share and channel
+loss (recall >= 0.96 everywhere), and svm and forest track each other within 0.02 F1
+at every point. Congested-node FPR is 0.23-0.81 at 3 runs, against 0.25-0.27 with 12
+runs, and swings 0 to 0.57 on seed alone, so it needs more data per point before it
+says anything about conditions. To get a real trend, raise runs_per_point or average
+over several seeds per point.
+
+## 2026-12-08 -- condition sweep, 5 seeds per point (phase 5)
+
+Supersedes the single-seed sweep above. Config: as above, plus `seeds: [42, 7, 123,
+2024, 99]` in `sweep.yaml`. Every point is simulated and trained once per seed, and
+every point uses the same seeds. Values below are the mean over seeds, with +/- one
+std of macro F1. Wall time 2 min 20 s.
+
+Metric change: macro F1 is now averaged over the classes present in the test split.
+At 3 runs a 25% group split sometimes holds no node of a class, and scoring that
+class turned a few false alarms into F1 0 (seed 123 at link_error 0.05: no
+blackhole in test, macro F1 0.57). That happened in 2 of 60 splits: 25 nodes (no
+grayhole) and link_error 0.05 (no blackhole).
+
+Macro F1 svm / forest (+/- std), congested-node FPR svm / forest:
+
+| Point | svm F1 | forest F1 | Congested FPR |
+|---|---|---|---|
+| num_nodes 25 | 0.90 +/- 0.06 | 0.91 +/- 0.06 | 0.50 / 0.64 |
+| num_nodes 50 (base) | 0.87 +/- 0.05 | 0.89 +/- 0.07 | 0.25 / 0.30 |
+| num_nodes 75 | 0.87 +/- 0.07 | 0.88 +/- 0.05 | 0.33 / 0.36 |
+| max_speed 5 | 0.86 +/- 0.03 | 0.88 +/- 0.06 | 0.38 / 0.46 |
+| max_speed 20 | 0.88 +/- 0.03 | 0.89 +/- 0.05 | 0.33 / 0.39 |
+| blackhole_frac 0.05 | 0.90 +/- 0.02 | 0.93 +/- 0.02 | 0.31 / 0.37 |
+| blackhole_frac 0.20 | 0.83 +/- 0.02 | 0.84 +/- 0.04 | 0.27 / 0.35 |
+| link_error 0.00 | 0.89 +/- 0.04 | 0.89 +/- 0.06 | 0.31 / 0.46 |
+| link_error 0.05 | 0.84 +/- 0.07 | 0.85 +/- 0.08 | 0.38 / 0.49 |
+| link_error 0.10 | 0.88 +/- 0.03 | 0.90 +/- 0.03 | 0.33 / 0.42 |
+
+Blackhole recall is 0.98-1.00 at every point for both models.
+
+Reading: attacker share is the only condition with a clear trend. Macro F1 drops
+steadily as blackhole_fraction rises: 0.90 -> 0.87 -> 0.83 for svm and
+0.93 -> 0.89 -> 0.84 for the forest. The 0.05-to-0.20 drop (0.07 / 0.09) is several
+standard errors wide (std/sqrt(5) is about 0.01-0.02 at the end points). Blackhole
+recall stays at 0.98 or above, so the lost F1 comes from the other classes, not from
+missing blackholes. Density, mobility and channel loss stay within about 0.05 of
+each other, inside one std, so treat them as flat. The link_error 0.05 dip is the
+noisiest point (std 0.07-0.08) and is not monotonic. The largest FPR shift is at
+25 nodes (0.50 / 0.64 vs 0.25 / 0.30 at base), but at that size there are only ~2
+congested nodes per run, so it rests on very few nodes. Across models, the forest
+is level with or slightly ahead of svm on F1 at every point (0.00-0.03), but has
+higher congested-node FPR at every point (+0.03 to +0.15). The F1 tie hides a real
+difference in false alarms on congested nodes.
+
 ## Template
 
 ```

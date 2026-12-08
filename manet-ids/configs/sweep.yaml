@@ -10,5 +10,8 @@ vary:
 
 mode: one_at_a_time            # only one_at_a_time is implemented
 runs_per_point: 3              # low on purpose: a robustness trend, not a final number
+# Every point is averaged over these seeds. The same seeds are used at every point,
+# so differences between points are not one lucky draw (one seed spread F1 0.78-0.95).
+seeds: [42, 7, 123, 2024, 99]
 # models: [xgboost, random_forest]   # default: top two by f1_macro in model_comparison.csv
 output: artifacts/reports/sweep_results.csv

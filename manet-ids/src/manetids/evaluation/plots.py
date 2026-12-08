@@ -201,6 +201,11 @@ def plot_condition_sweep(sweep_df, out_dir: str | Path) -> Path:
             for i, model in enumerate(models):
                 m = sub[sub["model"] == model].sort_values("value")
                 ax.plot(m["value"], m["f1_macro"], marker="o", label=model, color=PALETTE[i])
+                # +/- 1 std over seeds: a gap inside the band is noise, not a trend.
+                if "f1_macro_std" in m and m["f1_macro_std"].notna().any():
+                    ax.fill_between(m["value"], m["f1_macro"] - m["f1_macro_std"],
+                                    m["f1_macro"] + m["f1_macro_std"], color=PALETTE[i],
+                                    alpha=0.15, linewidth=0)
             # Dotted config keys are long; the leaf name is enough under a panel.
             ax.set_xlabel(str(param).rsplit(".", 1)[-1])
             ax.set_ylim(0, 1)

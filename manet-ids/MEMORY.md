@@ -8,7 +8,12 @@ stale lines rather than appending a log.
 - Phases 0-2 complete: simulator, features, and the training pipeline
   (`models/train.py`, `evaluation/metrics.py`). `make train` writes
   `artifacts/reports/model_comparison.csv` with all six models; 11 tests pass.
-- Next: Phase 3 -- `evaluation/plots.py` (`make evaluate`), then the sweep.
+- Phases 3-5 done: figures, dashboard, condition sweep (`sweep_results.csv`,
+  `condition_sweep.png`). Next: Phase 6 write-up.
+- Sweep averages each point over `seeds` in sweep.yaml (5 seeds, ~2.5 min). With a
+  single seed at 3 runs, seed noise (F1 0.78-0.95) swamped every effect. Measured
+  trend: macro F1 falls as blackhole_fraction rises (svm 0.90 -> 0.83); density,
+  speed, link error are flat within noise. See EXPERIMENTS.md.
 
 ## Verified facts
 
@@ -35,5 +40,7 @@ stale lines rather than appending a log.
 - `rrep_per_rreq` was a near-perfect label leak until honest nodes were given
   route-cache replies and attackers were made to forge selectively. If a model
   suddenly scores above 0.98, suspect a new leak of this kind first.
+- Small datasets (sweep, 3 runs) can leave a class out of the 25% group test split.
+  The sweep scores macro F1 over the classes present and logs a warning when one is missing.
 - Grayhole is the minority class; always report per-class F1, never accuracy
   alone.
